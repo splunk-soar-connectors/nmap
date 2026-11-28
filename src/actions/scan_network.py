@@ -20,7 +20,7 @@ from soar_sdk.logging import getLogger
 from soar_sdk.params import Param, Params
 
 from ..app import Asset, app
-from ..helpers import get_nmap_binary, is_valid_portlist
+from ..helpers import get_nmap_command_prefix, is_valid_portlist
 
 logger = getLogger()
 
@@ -135,12 +135,12 @@ def nmap_scan(
         args.append(f"--script={params.script}")
         if params.script_args:
             args.extend(["--script-args", params.script_args])
-    nmap_binary = get_nmap_binary()
+    nmap_command_prefix = get_nmap_command_prefix()
     try:
         scanner = (
-            nmapthon2.NmapAsyncScanner(nmap_bin=nmap_binary)
+            nmapthon2.NmapAsyncScanner(nmap_bin=nmap_command_prefix)
             if params.udp_scan
-            else nmapthon2.NmapScanner(nmap_bin=nmap_binary)
+            else nmapthon2.NmapScanner(nmap_bin=nmap_command_prefix)
         )
         result = scanner.scan(targets=target, ports=portlist, arguments=" ".join(args))
         if params.udp_scan:

@@ -21,6 +21,7 @@ from unittest.mock import Mock
 
 import pytest
 from jinja2 import ChoiceLoader, DictLoader, Environment, FileSystemLoader
+from nmapthon2 import NmapScanner
 
 from src import helpers
 from src.app import Asset, app, test_connectivity as connectivity_handler
@@ -51,7 +52,7 @@ def test_invalid_asset_does_not_start_scanner(monkeypatch, config):
 def test_missing_executable_has_installation_guidance(monkeypatch):
     monkeypatch.setattr(helpers, "which", lambda _: None)
     with pytest.raises(RuntimeError, match="install Nmap"):
-        helpers.get_nmap_binary()
+        helpers.get_nmap_command_prefix()
 
 
 def test_connectivity_uses_defaults_and_resolved_binary(monkeypatch):
@@ -59,7 +60,7 @@ def test_connectivity_uses_defaults_and_resolved_binary(monkeypatch):
     monkeypatch.setattr("nmapthon2.NmapScanner", scanner)
     monkeypatch.setattr(helpers, "which", lambda _: "/usr/bin/nmap")
     connectivity_handler.__wrapped__(Mock(), Asset())
-    scanner.assert_called_once_with(nmap_bin="/usr/bin/nmap")
+    scanner.assert_called_once_with(nmap_bin="/usr/bin/nmap ")
     scanner.return_value.scan.assert_called_once_with(["8.8.8.8"], ports="80,443")
 
 
@@ -150,3 +151,23 @@ def test_widget_keeps_scripts_cpe_and_license_within_root():
     assert "port-script" in rendered
     assert "port details" in rendered
     assert "cpe:/a:example:http:1" in rendered
+
+
+@pytest.mark.parametrize("binary", ["/usr/bin/nmap", "/opt/nmap tools/bin/nmap"])
+@pytest.mark.parametrize("ports", [None, "80,443"])
+@pytest.mark.parametrize("arguments", ["", "-sU --privileged"])
+def test_resolved_executable_remains_separate_from_scan_options(
+    monkeypatch, binary, ports, arguments
+):
+    monkeypatch.setattr(helpers, "which", lambda _: binary)
+    scanner = NmapScanner(nmap_bin=helpers.get_nmap_command_prefix())
+    command = scanner._create_nmap_command(
+        "192.0.2.1", "unused", ports, arguments, None
+    )
+    expected = [binary]
+    if ports is not None:
+        expected.append(f"-p{ports}")
+    if arguments:
+        expected.extend(["-sU", "--privileged"])
+    expected.extend(["-oX", "-", "192.0.2.1"])
+    assert command == expected

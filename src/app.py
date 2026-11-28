@@ -18,7 +18,7 @@ from soar_sdk.app import App
 from soar_sdk.asset import BaseAsset, AssetField
 from soar_sdk.logging import getLogger
 
-from .helpers import get_nmap_binary, is_valid_portlist
+from .helpers import get_nmap_command_prefix, is_valid_portlist
 
 logger = getLogger()
 
@@ -64,10 +64,10 @@ def test_connectivity(soar: SOARClient, asset: Asset) -> None:
         raise ValueError(
             "Please provide a valid IP Address in the configuration parameters"
         ) from exc
-    nmap_binary = get_nmap_binary()
+    nmap_command_prefix = get_nmap_command_prefix()
     logger.progress(f"Testing NMAP connectivity against {target}")
     try:
-        nmapthon2.NmapScanner(nmap_bin=nmap_binary).scan([target], ports=ports)
+        nmapthon2.NmapScanner(nmap_bin=nmap_command_prefix).scan([target], ports=ports)
     except Exception as exc:
         raise RuntimeError(f"NMAP connectivity test failed: {exc}") from exc
     logger.progress("Test Connectivity Passed")

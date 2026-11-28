@@ -15,6 +15,7 @@
 """Shared validation and Nmap executable prerequisites."""
 
 import re
+from shlex import quote
 from shutil import which
 
 
@@ -30,7 +31,8 @@ def is_valid_portlist(portlist: str) -> bool:
     return True
 
 
-def get_nmap_binary() -> str:
+def get_nmap_command_prefix() -> str:
+    """Resolve and quote the executable prefix expected by nmapthon2 0.1.5."""
     binary = which("nmap")
     if binary is None:
         raise RuntimeError(
@@ -38,4 +40,6 @@ def get_nmap_binary() -> str:
             "Ask the host administrator to install Nmap (for example, sudo yum install nmap "
             "or sudo apt-get install nmap). See the app's installation prerequisites."
         )
-    return binary
+    # nmapthon2 0.1.5 concatenates nmap_bin and the first option without a separator.
+    # Quote the path before its command string is split, and supply that separator.
+    return f"{quote(binary)} "
