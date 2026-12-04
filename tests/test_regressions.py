@@ -91,6 +91,7 @@ def test_sdk_action_preserves_summary(monkeypatch, failure):
     status = app.get_actions()["nmap_scan"](params, soar=client, asset=Asset())
     assert status == (failure is None)
     emitted = add_result.call_args.args[0]
+    assert emitted.get_param() == params.model_dump()
     assert emitted.get_summary()["version"] == "7.95"
     assert emitted.get_summary()["summary"] == "Scan complete"
     if failure == "tolerant_errors":
@@ -142,7 +143,7 @@ def test_widget_keeps_scripts_cpe_and_license_within_root():
         autoescape=True,
     )
     rendered = env.get_template("nmap_scan.html").render(
-        **scan_network.render_scan_network.__wrapped__([output])
+        container=42, **scan_network.render_scan_network.__wrapped__([output])
     )
     assert rendered.startswith('<section id="widget">')
     assert rendered.index('class="nmap-scanner-network"') < rendered.index("Copyright")

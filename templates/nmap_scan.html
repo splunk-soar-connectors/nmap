@@ -1,4 +1,10 @@
 {% extends 'widgets/widget_template.html' %}
+{% macro indicator(value, contains) -%}
+  <a href="javascript:;"
+     onclick="context_menu(this, {{ [{'contains': contains, 'value': value}]|tojson|forceescape }}, 0, {{ container|tojson|forceescape }}, null, false);">
+    {{ value }} <span class="fa fa-caret-down" aria-hidden="true"></span>
+  </a>
+{%- endmacro %}
 {% block widget_content %}
   <div class="nmap-scanner-network">
     <!--
@@ -17,11 +23,18 @@
  limitations under the License.
 -->
     {% for result in results %}
-      <h3>Scan: {{ result.ip_hostname }}</h3>
+      <h3>Scan: {{ indicator(result.ip_hostname, result.target_contains) }}</h3>
       {% if result.hosts %}
         {% for host in result.hosts %}
-          <h4>{{ host.ip or "Unknown host" }}{% if host.state %} ({{ host.state }}){% endif %}</h4>
-          {% if host.hostnames %}<p>Hostnames: {{ host.hostnames | join(", ") }}</p>{% endif %}
+          <h4>{% if host.ip %}{{ indicator(host.ip, ["ip"]) }}{% else %}Unknown host{% endif %}{% if host.state %} ({{ host.state }}){% endif %}</h4>
+          {% if host.hostnames %}
+            <p>
+              Hostnames:
+              {% for hostname in host.hostnames %}
+                {{ indicator(hostname, ["host name"]) }}{% if not loop.last %}, {% endif %}
+              {% endfor %}
+            </p>
+          {% endif %}
           {% if host.scripts %}
             <h5>Host NSE results</h5>
             {% for script in host.scripts %}
@@ -47,7 +60,7 @@
                 <tbody>
                   {% for port in ports %}
                     <tr>
-                      <td>{{ port.port }}</td>
+                      <td>{{ indicator(port.port, ["port"]) }}</td>
                       <td>{{ port.state or "" }}</td>
                       <td>{{ port.reason or "" }}</td>
                       <td>{% if port.service %}{{ port.service.name or "" }}{% endif %}</td>

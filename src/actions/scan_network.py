@@ -102,18 +102,31 @@ class ScanSummary(ActionOutput):
 def nmap_scan(
     params: ScanNetworkParams, soar: SOARClient[ScanSummary], asset: Asset
 ) -> ScanNetworkOutput:
+    # SDK exception adaptation omits original parameters from failure results.
+    try:
+        return _run_scan(params, soar)
+    except Exception as exc:
+        message = str(exc)
+        soar.set_message(message)
+        return ActionResult(  # type: ignore[return-value]
+            status=False, message=message, param=params.model_dump()
+        )
+
+
+def _run_scan(
+    params: ScanNetworkParams, soar: SOARClient[ScanSummary]
+) -> ScanNetworkOutput:
     import ipaddress  # noqa: PLC0415
     from urllib.parse import urlsplit  # noqa: PLC0415
 
     import nmapthon2  # noqa: PLC0415
-    from nmapthon2.exceptions import NmapScanError  # noqa: PLC0415
 
     target = params.ip_hostname.strip()
     if not target:
         raise ValueError("ip_hostname must not be empty")
     if "://" in target:
         parsed = urlsplit(target)
-        if not parsed.hostname or parsed.username or parsed.password:
+        if not parsed.hostname:
             raise ValueError("Unable to extract a hostname from the provided URL")
         target = parsed.hostname
     portlist = params.portlist
@@ -152,12 +165,8 @@ def nmap_scan(
                     )
                 )
             result = scanner.get_result()
-    except NmapScanError as exc:
-        soar.set_message(f"Scan failed: {exc}")
-        raise RuntimeError("Scan failed") from exc
     except Exception as exc:
-        soar.set_message(f"Scan failed: {exc}")
-        raise RuntimeError("Scan failed") from exc
+        raise RuntimeError(f"Scan failed: {exc}") from exc
 
     summary = None
     try:
@@ -244,11 +253,24 @@ def _retrieve_ports(ports: list) -> list[PortsOutput]:
     return output
 
 
+def _target_cef_types(target: str) -> list[str]:
+    from ipaddress import ip_network  # noqa: PLC0415
+
+    if "://" in target:
+        return ["url"]
+    try:
+        ip_network(target.strip(), strict=False)
+    except ValueError:
+        return ["host name"]
+    return ["ip"]
+
+
 def render_scan_network(output: list[ScanNetworkOutput]) -> dict:
     return {
         "results": [
             {
                 "ip_hostname": item.ip_hostname,
+                "target_contains": _target_cef_types(item.ip_hostname),
                 "hosts": [
                     {
                         "ip": host.ip,
