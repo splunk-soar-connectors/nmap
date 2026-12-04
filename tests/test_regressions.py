@@ -12,15 +12,13 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Regression coverage for connectivity, summary adaptation, and scan rendering."""
+"""Regression coverage for connectivity and summary adaptation."""
 
 from datetime import datetime, UTC
-from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
-from jinja2 import ChoiceLoader, DictLoader, Environment, FileSystemLoader
 from nmapthon2 import NmapScanner
 
 from src import helpers
@@ -100,58 +98,6 @@ def test_sdk_action_preserves_summary(monkeypatch, failure):
     paths = {field["data_path"] for field in metadata["output"]}
     assert "action_result.summary.exit_status" in paths
     assert "action_result.summary.tolerant_errors" in paths
-
-
-def test_widget_keeps_scripts_cpe_and_license_within_root():
-    output = scan_network.ScanNetworkOutput(
-        ip_hostname="192.0.2.1",
-        hosts=[
-            {
-                "ip": "192.0.2.1",
-                "state": "up",
-                "hostnames": [],
-                "scripts": [
-                    {"name": "host-script", "output": "<script>alert(1)</script>"}
-                ],
-                "udp": {"ports": []},
-                "tcp": {
-                    "ports": [
-                        {
-                            "port": 80,
-                            "state": "open",
-                            "cpe": "cpe:/a:example:http:1",
-                            "scripts": [
-                                {"name": "port-script", "output": "port details"}
-                            ],
-                        }
-                    ]
-                },
-            }
-        ],
-    )
-    env = Environment(
-        loader=ChoiceLoader(
-            [
-                DictLoader(
-                    {
-                        "widgets/widget_template.html": '<section id="widget">{% block widget_content %}{% endblock %}</section>'
-                    }
-                ),
-                FileSystemLoader(Path(__file__).resolve().parents[1] / "templates"),
-            ]
-        ),
-        autoescape=True,
-    )
-    rendered = env.get_template("nmap_scan.html").render(
-        container=42, **scan_network.render_scan_network.__wrapped__([output])
-    )
-    assert rendered.startswith('<section id="widget">')
-    assert rendered.index('class="nmap-scanner-network"') < rendered.index("Copyright")
-    assert "host-script" in rendered
-    assert "&lt;script&gt;alert(1)&lt;/script&gt;" in rendered
-    assert "port-script" in rendered
-    assert "port details" in rendered
-    assert "cpe:/a:example:http:1" in rendered
 
 
 @pytest.mark.parametrize("binary", ["/usr/bin/nmap", "/opt/nmap tools/bin/nmap"])

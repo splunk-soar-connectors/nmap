@@ -38,3 +38,10 @@ sudo setcap cap_net_raw,cap_net_admin,cap_net_bind_service-eip /usr/bin/nmap
 The SDK app provides **test connectivity** and **scan network**. A generic HTTP
 `make_request` action is not applicable because this connector invokes the local
 Nmap executable and does not integrate with an HTTP API.
+
+**Scan results**
+
+Scan results use the standard SOAR table, with separate TCP and UDP columns for
+ports, services, CPEs, and NSE results. Host IPs, hostnames, ports, and scan targets
+support the standard indicator action menus. The nested action output paths are
+preserved for playbooks.

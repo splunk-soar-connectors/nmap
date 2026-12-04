@@ -16,13 +16,10 @@
 
 from soar_sdk.abstract import SOARClient
 from soar_sdk.action_results import ActionOutput, ActionResult, OutputField
-from soar_sdk.logging import getLogger
 from soar_sdk.params import Param, Params
 
 from ..app import Asset, app
 from ..helpers import get_nmap_command_prefix, is_valid_portlist
-
-logger = getLogger()
 
 
 class ScanNetworkParams(Params):
@@ -30,6 +27,7 @@ class ScanNetworkParams(Params):
         description="IP address/hostname (CIDR notation supported)",
         required=True,
         primary=True,
+        column_name="Scan Target",
         cef_types=["ip", "host name", "url"],
     )
     portlist: str | None = Param(description="Portlist e.g. 22,80,443,1000-1024")
@@ -62,27 +60,90 @@ class PortsOutput(ActionOutput):
     scripts: list[ScriptsOutput]
 
 
+class TcpScriptsOutput(ScriptsOutput):
+    name: str = OutputField(column_name="TCP NSE Script", example_values=["http-title"])
+    output: str = OutputField(column_name="TCP NSE Output")
+
+
+class UdpScriptsOutput(ScriptsOutput):
+    name: str = OutputField(
+        column_name="UDP NSE Script", example_values=["dns-recursion"]
+    )
+    output: str = OutputField(column_name="UDP NSE Output")
+
+
+class HostScriptsOutput(ScriptsOutput):
+    name: str = OutputField(column_name="Host NSE Script", example_values=["dns-brute"])
+    output: str = OutputField(column_name="Host NSE Output")
+
+
+class TcpServiceOutput(ServiceOutput):
+    name: str | None = OutputField(
+        column_name="TCP Service", cef_types=["url"], example_values=["http"]
+    )
+    product: str | None = OutputField(column_name="TCP Product")
+
+
+class UdpServiceOutput(ServiceOutput):
+    name: str | None = OutputField(
+        column_name="UDP Service", cef_types=["url"], example_values=["domain"]
+    )
+    product: str | None = OutputField(column_name="UDP Product")
+
+
+class TcpPortsOutput(PortsOutput):
+    port: int = OutputField(
+        column_name="TCP Port", cef_types=["port"], example_values=[80]
+    )
+    state: str | None = OutputField(column_name="TCP State", example_values=["open"])
+    reason: str | None = OutputField(
+        column_name="TCP Reason", example_values=["syn-ack"]
+    )
+    service: TcpServiceOutput | None = None
+    cpe: str | None = OutputField(column_name="TCP CPE")
+    scripts: list[TcpScriptsOutput]
+
+
+class UdpPortsOutput(PortsOutput):
+    port: int = OutputField(
+        column_name="UDP Port", cef_types=["port"], example_values=[53]
+    )
+    state: str | None = OutputField(column_name="UDP State", example_values=["open"])
+    reason: str | None = OutputField(
+        column_name="UDP Reason", example_values=["udp-response"]
+    )
+    service: UdpServiceOutput | None = None
+    cpe: str | None = OutputField(column_name="UDP CPE")
+    scripts: list[UdpScriptsOutput]
+
+
 class UdpOutput(ActionOutput):
-    ports: list[PortsOutput]
+    ports: list[UdpPortsOutput]
 
 
 class TcpOutput(ActionOutput):
-    ports: list[PortsOutput]
+    ports: list[TcpPortsOutput]
 
 
 class HostnamesOutput(ActionOutput):
-    name: str = OutputField(cef_types=["host name"], example_values=["phantom.us"])
+    name: str = OutputField(
+        column_name="Hostname", cef_types=["host name"], example_values=["phantom.us"]
+    )
 
 
 class HostsOutput(ActionOutput):
-    udp: UdpOutput
-    tcp: TcpOutput
-    ip: str | None = OutputField(cef_types=["ip"], example_values=["52.7.97.246"])
-    addrtype: str | None = OutputField(example_values=["ipv4", "ipv6"])
-    scripts: list[ScriptsOutput]
-    state: str | None = OutputField(example_values=["up"])
-    reason: str | None = OutputField(example_values=["syn-ack"])
+    ip: str | None = OutputField(
+        column_name="Host IP", cef_types=["ip"], example_values=["52.7.97.246"]
+    )
+    state: str | None = OutputField(column_name="Host State", example_values=["up"])
     hostnames: list[HostnamesOutput]
+    tcp: TcpOutput
+    udp: UdpOutput
+    addrtype: str | None = OutputField(example_values=["ipv4", "ipv6"])
+    reason: str | None = OutputField(
+        column_name="Host Reason", example_values=["syn-ack"]
+    )
+    scripts: list[HostScriptsOutput]
 
 
 class ScanNetworkOutput(ActionOutput):
@@ -190,8 +251,8 @@ def _run_scan(
         for host in result.scanned_hosts():
             ipv4, ipv6 = host.ipv4, host.ipv6
             host_data = {
-                "tcp": {"ports": _retrieve_ports(host.tcp_ports())},
-                "udp": {"ports": _retrieve_ports(host.udp_ports())},
+                "tcp": {"ports": _retrieve_ports(host.tcp_ports(), TcpPortsOutput)},
+                "udp": {"ports": _retrieve_ports(host.udp_ports(), UdpPortsOutput)},
                 "state": host.state,
                 "reason": host.reason,
                 "hostnames": [{"name": name} for name in host.hostnames()],
@@ -216,7 +277,7 @@ def _run_scan(
         return failure  # type: ignore[return-value]  # SDK permits error results with typed success output.
 
 
-def _retrieve_ports(ports: list) -> list[PortsOutput]:
+def _retrieve_ports(ports: list, output_class: type[PortsOutput]) -> list[PortsOutput]:
     output = []
     for port in ports:
         service = port.get_service()
@@ -241,7 +302,7 @@ def _retrieve_ports(ports: list) -> list[PortsOutput]:
             else []
         )
         output.append(
-            PortsOutput(
+            output_class(
                 port=port.number,
                 state=port.state,
                 reason=port.reason,
@@ -251,41 +312,6 @@ def _retrieve_ports(ports: list) -> list[PortsOutput]:
             )
         )
     return output
-
-
-def _target_cef_types(target: str) -> list[str]:
-    from ipaddress import ip_network  # noqa: PLC0415
-
-    if "://" in target:
-        return ["url"]
-    try:
-        ip_network(target.strip(), strict=False)
-    except ValueError:
-        return ["host name"]
-    return ["ip"]
-
-
-def render_scan_network(output: list[ScanNetworkOutput]) -> dict:
-    return {
-        "results": [
-            {
-                "ip_hostname": item.ip_hostname,
-                "target_contains": _target_cef_types(item.ip_hostname),
-                "hosts": [
-                    {
-                        "ip": host.ip,
-                        "state": host.state,
-                        "scripts": host.scripts,
-                        "hostnames": [name.name for name in host.hostnames],
-                        "tcp_ports": host.tcp.ports,
-                        "udp_ports": host.udp.ports,
-                    }
-                    for host in item.hosts
-                ],
-            }
-            for item in output
-        ]
-    }
 
 
 app.register_action(
@@ -303,6 +329,5 @@ app.register_action(
     params_class=ScanNetworkParams,
     output_class=ScanNetworkOutput,
     summary_type=ScanSummary,
-    view_handler=render_scan_network,
-    view_template="nmap_scan.html",
+    render_as="table",
 )

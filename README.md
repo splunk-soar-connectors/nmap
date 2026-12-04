@@ -49,6 +49,13 @@ The SDK app provides **test connectivity** and **scan network**. A generic HTTP
 `make_request` action is not applicable because this connector invokes the local
 Nmap executable and does not integrate with an HTTP API.
 
+**Scan results**
+
+Scan results use the standard SOAR table, with separate TCP and UDP columns for
+ports, services, CPEs, and NSE results. Host IPs, hostnames, ports, and scan targets
+support the standard indicator action menus. The nested action output paths are
+preserved for playbooks.
+
 ### Configuration variables
 
 This table lists the configuration variables required to operate NMAP Scanner. These variables are specified when configuring a NMAP asset in Splunk SOAR.
@@ -116,16 +123,9 @@ action_result.parameter.udp_scan | boolean | | |
 action_result.parameter.script | string | | |
 action_result.parameter.script_args | string | | |
 action_result.data.\*.ip_hostname | string | `ip` `host name` `url` | |
-action_result.data.\*.hosts.\*.udp.ports.\*.port | numeric | `port` | 80 |
-action_result.data.\*.hosts.\*.udp.ports.\*.state | string | | open |
-action_result.data.\*.hosts.\*.udp.ports.\*.reason | string | | syn-ack |
-action_result.data.\*.hosts.\*.udp.ports.\*.service.name | string | `url` | http |
-action_result.data.\*.hosts.\*.udp.ports.\*.service.product | string | | |
-action_result.data.\*.hosts.\*.udp.ports.\*.service.scripts.\*.name | string | | dns-brute |
-action_result.data.\*.hosts.\*.udp.ports.\*.service.scripts.\*.output | string | | DNS Brute-force hostnames www.phantom.us - 52.7.97.246 |
-action_result.data.\*.hosts.\*.udp.ports.\*.cpe | string | | |
-action_result.data.\*.hosts.\*.udp.ports.\*.scripts.\*.name | string | | dns-brute |
-action_result.data.\*.hosts.\*.udp.ports.\*.scripts.\*.output | string | | DNS Brute-force hostnames www.phantom.us - 52.7.97.246 |
+action_result.data.\*.hosts.\*.ip | string | `ip` | 52.7.97.246 |
+action_result.data.\*.hosts.\*.state | string | | up |
+action_result.data.\*.hosts.\*.hostnames.\*.name | string | `host name` | phantom.us |
 action_result.data.\*.hosts.\*.tcp.ports.\*.port | numeric | `port` | 80 |
 action_result.data.\*.hosts.\*.tcp.ports.\*.state | string | | open |
 action_result.data.\*.hosts.\*.tcp.ports.\*.reason | string | | syn-ack |
@@ -134,15 +134,22 @@ action_result.data.\*.hosts.\*.tcp.ports.\*.service.product | string | | |
 action_result.data.\*.hosts.\*.tcp.ports.\*.service.scripts.\*.name | string | | dns-brute |
 action_result.data.\*.hosts.\*.tcp.ports.\*.service.scripts.\*.output | string | | DNS Brute-force hostnames www.phantom.us - 52.7.97.246 |
 action_result.data.\*.hosts.\*.tcp.ports.\*.cpe | string | | |
-action_result.data.\*.hosts.\*.tcp.ports.\*.scripts.\*.name | string | | dns-brute |
-action_result.data.\*.hosts.\*.tcp.ports.\*.scripts.\*.output | string | | DNS Brute-force hostnames www.phantom.us - 52.7.97.246 |
-action_result.data.\*.hosts.\*.ip | string | `ip` | 52.7.97.246 |
+action_result.data.\*.hosts.\*.tcp.ports.\*.scripts.\*.name | string | | http-title |
+action_result.data.\*.hosts.\*.tcp.ports.\*.scripts.\*.output | string | | |
+action_result.data.\*.hosts.\*.udp.ports.\*.port | numeric | `port` | 53 |
+action_result.data.\*.hosts.\*.udp.ports.\*.state | string | | open |
+action_result.data.\*.hosts.\*.udp.ports.\*.reason | string | | udp-response |
+action_result.data.\*.hosts.\*.udp.ports.\*.service.name | string | `url` | domain |
+action_result.data.\*.hosts.\*.udp.ports.\*.service.product | string | | |
+action_result.data.\*.hosts.\*.udp.ports.\*.service.scripts.\*.name | string | | dns-brute |
+action_result.data.\*.hosts.\*.udp.ports.\*.service.scripts.\*.output | string | | DNS Brute-force hostnames www.phantom.us - 52.7.97.246 |
+action_result.data.\*.hosts.\*.udp.ports.\*.cpe | string | | |
+action_result.data.\*.hosts.\*.udp.ports.\*.scripts.\*.name | string | | dns-recursion |
+action_result.data.\*.hosts.\*.udp.ports.\*.scripts.\*.output | string | | |
 action_result.data.\*.hosts.\*.addrtype | string | | ipv4 ipv6 |
-action_result.data.\*.hosts.\*.scripts.\*.name | string | | dns-brute |
-action_result.data.\*.hosts.\*.scripts.\*.output | string | | DNS Brute-force hostnames www.phantom.us - 52.7.97.246 |
-action_result.data.\*.hosts.\*.state | string | | up |
 action_result.data.\*.hosts.\*.reason | string | | syn-ack |
-action_result.data.\*.hosts.\*.hostnames.\*.name | string | `host name` | phantom.us |
+action_result.data.\*.hosts.\*.scripts.\*.name | string | | dns-brute |
+action_result.data.\*.hosts.\*.scripts.\*.output | string | | |
 action_result.summary.start_time | string | | |
 action_result.summary.end_time | string | | |
 action_result.summary.version | string | | |

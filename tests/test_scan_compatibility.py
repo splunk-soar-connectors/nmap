@@ -12,18 +12,14 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Scan failure contracts, URL normalization, and indicator menus."""
+"""Scan failure contracts, URL normalization, and native table metadata."""
 
-import json
 from datetime import UTC, datetime
-from html.parser import HTMLParser
-from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
 from nmapthon2.exceptions import NmapScanError
-from soar_sdk.views.template_renderer import JinjaTemplateRenderer
 
 from src import helpers
 from src.app import Asset, app
@@ -131,70 +127,3 @@ def test_url_userinfo_is_ignored_when_extracting_target(
     constructor.return_value.scan.assert_called_once_with(
         targets=host, ports=None, arguments=arguments
     )
-
-
-class AnchorParser(HTMLParser):
-    def __init__(self):
-        super().__init__()
-        self.handlers = []
-
-    def handle_starttag(self, tag, attrs):
-        attrs = dict(attrs)
-        if tag == "a" and "onclick" in attrs:
-            self.handlers.append(attrs["onclick"])
-
-
-@pytest.mark.parametrize(
-    "target, cef_type",
-    [
-        ("192.0.2.1", "ip"),
-        ("192.0.2.0/24", "ip"),
-        ("example.com", "host name"),
-        ("https://example.com/path", "url"),
-    ],
-)
-def test_indicator_menus_include_values_types_and_container(target, cef_type):
-    hostname = "host'\"<&.example"
-    output = scan_network.ScanNetworkOutput(
-        ip_hostname=target,
-        hosts=[
-            {
-                "ip": "192.0.2.1",
-                "state": "up",
-                "scripts": [],
-                "hostnames": [{"name": hostname}],
-                "tcp": {"ports": [{"port": 80, "scripts": []}]},
-                "udp": {"ports": [{"port": 53, "scripts": []}]},
-            }
-        ],
-    )
-    renderer = JinjaTemplateRenderer(
-        str(Path(__file__).resolve().parents[1] / "templates")
-    )
-    rendered = renderer.render_template(
-        "nmap_scan.html",
-        {
-            "container": 42,
-            **scan_network.render_scan_network.__wrapped__([output]),
-        },
-    )
-    parser = AnchorParser()
-    parser.feed(rendered)
-    values = []
-    for handler in parser.handlers:
-        payload, end = json.JSONDecoder().raw_decode(
-            handler.removeprefix("context_menu(this, ")
-        )
-        assert (
-            handler.removeprefix("context_menu(this, ")[end:]
-            == ", 0, 42, null, false);"
-        )
-        values.extend(payload)
-    assert values == [
-        {"contains": [cef_type], "value": target},
-        {"contains": ["ip"], "value": "192.0.2.1"},
-        {"contains": ["host name"], "value": hostname},
-        {"contains": ["port"], "value": 80},
-        {"contains": ["port"], "value": 53},
-    ]
-    assert hostname not in rendered
