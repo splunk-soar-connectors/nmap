@@ -42,7 +42,9 @@ class NmapConnector(BaseConnector):
             # This call is specific to the nmap python module.  It is instantiating the scanner.
             nm = nmapthon2.NmapScanner()
         except Exception as e:
-            self.save_progress(f"Unable to instantiate NmapScanner object. You might need to yum install nmap. Error: {e}")
+            self.save_progress(
+                f"Unable to instantiate NmapScanner object. You might need to yum install nmap. Error: {e}"
+            )
             self.save_progress("Test Connectivity Failed")
             return self.set_status(phantom.APP_ERROR)
 
@@ -53,9 +55,13 @@ class NmapConnector(BaseConnector):
             self.save_progress("Test Connectivity Passed")
         except Exception as e:
             try:
-                self.save_progress(f"Scan Failed for the given configuration parameters. Error: {e}")
+                self.save_progress(
+                    f"Scan Failed for the given configuration parameters. Error: {e}"
+                )
             except:
-                self.save_progress("Scan Failed for the given configuration parameters. Error: Unable to get the error message.")
+                self.save_progress(
+                    "Scan Failed for the given configuration parameters. Error: Unable to get the error message."
+                )
             self.save_progress("Test Connectivity Failed")
             return self.set_status(phantom.APP_ERROR)
 
@@ -83,7 +89,10 @@ class NmapConnector(BaseConnector):
 
         portlist = param.get(NMAP_JSON_PORTLIST)
         if portlist is not None and not self._is_valid_portlist(portlist):
-            return action_result.set_status(phantom.APP_ERROR, "Port list must contain only ports and comma-separated port ranges")
+            return action_result.set_status(
+                phantom.APP_ERROR,
+                "Port list must contain only ports and comma-separated port ranges",
+            )
         args = []
 
         if self._is_valid_ipv6_address(ip_hostname):
@@ -114,7 +123,11 @@ class NmapConnector(BaseConnector):
                 # This call is specific to the nmap python module.  It is instantiating the scanner.
                 nm = nmapthon2.NmapScanner()
         except Exception as e:
-            return action_result.set_status(phantom.APP_ERROR, "Unable to instantiate NmapScanner object. You might need to yum install nmap", e)
+            return action_result.set_status(
+                phantom.APP_ERROR,
+                "Unable to instantiate NmapScanner object. You might need to yum install nmap",
+                e,
+            )
 
         # This call is actually executing the scan using the nmap pythong module and storing the
         # results in nmap_output
@@ -134,7 +147,9 @@ class NmapConnector(BaseConnector):
         if udp_flag:
             nm.wait()
             if not nm.finished():
-                error_msg = getattr(nm, "_stored_error_buffer", "Unknown error - scan did not complete")
+                error_msg = getattr(
+                    nm, "_stored_error_buffer", "Unknown error - scan did not complete"
+                )
                 return action_result.set_status(phantom.APP_ERROR, f"UDP scan failed: {error_msg}")
             result = nm.get_result()
         # parse results
@@ -148,10 +163,15 @@ class NmapConnector(BaseConnector):
             summary["exit_status"] = result.exit_status
             action_result.update_summary(summary)
         except Exception as e:
-            return action_result.set_status(phantom.APP_ERROR, f"Exception while retrieving results from NMAP scan: {e}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Exception while retrieving results from NMAP scan: {e}"
+            )
 
         if summary["tolerant_errors"]:
-            return action_result.set_status(phantom.APP_ERROR, "Error(s) occurred while scanning: {}".format(summary["tolerant_errors"]))
+            return action_result.set_status(
+                phantom.APP_ERROR,
+                "Error(s) occurred while scanning: {}".format(summary["tolerant_errors"]),
+            )
 
         try:
             nmap_output["hosts"] = []
@@ -171,11 +191,15 @@ class NmapConnector(BaseConnector):
                 if script:
                     host_output["scripts"] = []
                     for script_name, script_output in scanned_host.all_scripts():
-                        host_output["scripts"].append({"name": script_name, "output": script_output})
+                        host_output["scripts"].append(
+                            {"name": script_name, "output": script_output}
+                        )
 
                 host_output["state"] = scanned_host.state
                 host_output["reason"] = scanned_host.reason
-                host_output["hostnames"] = [{"name": hostname} for hostname in scanned_host.hostnames()]
+                host_output["hostnames"] = [
+                    {"name": hostname} for hostname in scanned_host.hostnames()
+                ]
                 # get ipv4 or ipv6 for host
                 host_ipv4 = scanned_host.ipv4
                 host_ipv6 = scanned_host.ipv6
@@ -185,7 +209,10 @@ class NmapConnector(BaseConnector):
         except NmapScanError as scan_err:
             return action_result.set_status(phantom.APP_ERROR, f"Error while scanning: {scan_err}")
         except Exception:
-            return action_result.set_status(phantom.APP_ERROR, f"Exception occurred while parsing output: {traceback.format_exc()}")
+            return action_result.set_status(
+                phantom.APP_ERROR,
+                f"Exception occurred while parsing output: {traceback.format_exc()}",
+            )
 
         action_result.add_data(nmap_output)
         return action_result.set_status(phantom.APP_SUCCESS)
@@ -268,12 +295,18 @@ class NmapConnector(BaseConnector):
         self._portlist = config.get("ports", NMAP_DEFAULT_PORTLIST_CONNECTIVITY)
 
         if not self._is_valid_portlist(self._portlist):
-            return self.set_status(phantom.APP_ERROR, "Please provide a valid port list in the configuration parameters")
+            return self.set_status(
+                phantom.APP_ERROR,
+                "Please provide a valid port list in the configuration parameters",
+            )
 
         try:
             ipaddress.ip_address(self._ip_address)
         except:
-            return self.set_status(phantom.APP_ERROR, "Please provide a valid IP Address in the configuration parameters")
+            return self.set_status(
+                phantom.APP_ERROR,
+                "Please provide a valid IP Address in the configuration parameters",
+            )
 
         return phantom.APP_SUCCESS
 
