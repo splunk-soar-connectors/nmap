@@ -28,7 +28,7 @@ from nmapthon2.exceptions import NmapScanError
 from phantom.action_result import ActionResult
 from phantom.base_connector import BaseConnector
 
-from nmap_consts import *
+import nmap_consts as consts
 
 
 # Define the App Class
@@ -74,7 +74,7 @@ class NmapConnector(BaseConnector):
 
         # This API call is retrieving the value associated with the ip field in the ACTION
         # configuration (the IP target for the scan) and storing it in the ip variable.
-        ip_hostname = param[NMAP_JSON_IP_HOSTNAME]
+        ip_hostname = param[consts.NMAP_JSON_IP_HOSTNAME]
 
         # PAPP-1802
         if ph_utils.is_url(ip_hostname):
@@ -87,7 +87,7 @@ class NmapConnector(BaseConnector):
                     error,
                 )
 
-        portlist = param.get(NMAP_JSON_PORTLIST)
+        portlist = param.get(consts.NMAP_JSON_PORTLIST)
         if portlist is not None and not self._is_valid_portlist(portlist):
             return action_result.set_status(
                 phantom.APP_ERROR,
@@ -98,7 +98,7 @@ class NmapConnector(BaseConnector):
         if self._is_valid_ipv6_address(ip_hostname):
             args.append("-6")
 
-        udp_flag = param.get(NMAP_JSON_UDP, False)
+        udp_flag = param.get(consts.NMAP_JSON_UDP, False)
 
         if udp_flag:
             # Arguments needed for the workaround.  Since Phantom cannot be elevated to a root user,
@@ -107,8 +107,8 @@ class NmapConnector(BaseConnector):
             args.append("-sU")
             args.append("--privileged")
 
-        script = param.get(NMAP_JSON_SCRIPT)
-        script_args = param.get(NMAP_JSON_SCRIPT_ARGS)
+        script = param.get(consts.NMAP_JSON_SCRIPT)
+        script_args = param.get(consts.NMAP_JSON_SCRIPT_ARGS)
         if script:
             args.append(f"--script={script}")
             if script_args:
@@ -291,8 +291,8 @@ class NmapConnector(BaseConnector):
         self.set_validator("ip", self.validate_ip)
 
         config = self.get_config()
-        self._ip_address = config.get("ip_address", NMAP_DEFAULT_IP_CONNECTIVITY)
-        self._portlist = config.get("ports", NMAP_DEFAULT_PORTLIST_CONNECTIVITY)
+        self._ip_address = config.get("ip_address", consts.NMAP_DEFAULT_IP_CONNECTIVITY)
+        self._portlist = config.get("ports", consts.NMAP_DEFAULT_PORTLIST_CONNECTIVITY)
 
         if not self._is_valid_portlist(self._portlist):
             return self.set_status(
