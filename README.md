@@ -4,7 +4,7 @@ Publisher: Splunk <br>
 Connector Version: 3.1.0 <br>
 Product Vendor: Generic <br>
 Product Name: NMAP <br>
-Minimum Product Version: 5.2.0
+Minimum Product Version: 7.0.0
 
 This app integrates with NMAP in order to provide detailed network information
 

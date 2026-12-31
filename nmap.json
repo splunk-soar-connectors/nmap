@@ -12,7 +12,7 @@
     "product_vendor": "Generic",
     "product_name": "NMAP",
     "product_version_regex": ".*",
-    "min_phantom_version": "5.2.0",
+    "min_phantom_version": "7.0.0",
     "fips_compliant": true,
     "latest_tested_versions": [
         "Nmap 6.40"
@@ -20,7 +20,7 @@
     "logo": "logo_nmap.svg",
     "logo_dark": "logo_nmap_dark.svg",
     "rpm_dependencies": "nmap",
-    "python_version": "3.9, 3.13",
+    "python_version": "3.13",
     "configuration": {
         "ip_address": {
             "data_type": "string",
@@ -361,23 +361,6 @@
             {
                 "module": "simplejson",
                 "input_file": "wheels/py36/simplejson-3.17.2-cp36-cp36m-manylinux2010_x86_64.manylinux_2_5_x86_64.manylinux1_x86_64.manylinux_2_17_x86_64.manylinux2014_x86_64.whl"
-            }
-        ]
-    },
-    "pip39_dependencies": {
-        "wheel": [
-            {
-                "module": "defusedxml",
-                "input_file": "wheels/shared/defusedxml-0.7.1-py2.py3-none-any.whl"
-            },
-            {
-                "module": "nmapthon2",
-                "input_file": "wheels/py3/nmapthon2-0.1.5-py3-none-any.whl"
-            },
-            {
-                "module": "simplejson",
-                "input_file": "wheels/py39/simplejson-3.17.2-cp39-cp39-manylinux_2_5_x86_64.manylinux1_x86_64.manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
-                "input_file_aarch64": "wheels/py39/simplejson-3.17.2-cp39-cp39-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl"
             }
         ]
     },
