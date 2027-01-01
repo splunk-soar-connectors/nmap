@@ -1,4 +1,4 @@
-# File: nmap_consts.py
+# This source file is nmap_consts.py.
 #
 # Copyright (c) 2016-2026 Splunk Inc.
 #
