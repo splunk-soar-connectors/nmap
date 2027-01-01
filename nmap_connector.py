@@ -58,7 +58,7 @@ class NmapConnector(BaseConnector):
                 self.save_progress(
                     f"Scan Failed for the given configuration parameters. Error: {e}"
                 )
-            except:
+            except BaseException:
                 self.save_progress(
                     "Scan Failed for the given configuration parameters. Error: Unable to get the error message."
                 )
@@ -302,7 +302,7 @@ class NmapConnector(BaseConnector):
 
         try:
             ipaddress.ip_address(self._ip_address)
-        except:
+        except BaseException:
             return self.set_status(
                 phantom.APP_ERROR,
                 "Please provide a valid IP Address in the configuration parameters",
